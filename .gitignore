@@ -1,0 +1,14 @@
+# Model checkpoints (large, regenerable from training runs)
+outputs/*/seed_*/checkpoints/
+
+# Python
+__pycache__/
+*.pyc
+.DS_Store
+
+# Data (assumed downloaded separately via kagglehub, not committed)
+data/
+
+# OS files
+.DS_Store
+Thumbs.db

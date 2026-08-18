@@ -1,0 +1,13 @@
+fine_label,count,client
+COVID,828,A1
+Lung_Opacity,3427,A1
+Normal,1529,A1
+Viral Pneumonia,202,A1
+COVID,2788,A2
+Lung_Opacity,2585,A2
+Normal,8663,A2
+Viral Pneumonia,1143,A2
+NORMAL,1346,B1
+PNEUMONIA,641,B1
+NORMAL,237,B2
+PNEUMONIA,3632,B2
