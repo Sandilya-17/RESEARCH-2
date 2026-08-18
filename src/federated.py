@@ -1,8 +1,14 @@
+import os
+import sys
 import copy
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 from sklearn.metrics import accuracy_score, f1_score
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config as cfg
 
 
 def get_device():
@@ -126,7 +132,8 @@ def evaluate_single_head(model, loader, device):
         all_true.extend(coarse_labels.numpy())
     metrics = {
         "coarse_accuracy": accuracy_score(all_true, all_preds),
-        "coarse_f1_macro": f1_score(all_true, all_preds, average="macro", zero_division=0),
+        "coarse_f1_macro": f1_score(all_true, all_preds, average="macro", zero_division=0,
+                                     labels=list(range(len(cfg.COARSE_CLASSES)))),
     }
     return metrics, (all_true, all_preds)
 
@@ -153,6 +160,7 @@ def evaluate_model(model, loader, device):
         "fine_accuracy": accuracy_score(all_fine_true, all_fine_preds),
         "fine_f1_macro": f1_score(all_fine_true, all_fine_preds, average="macro", zero_division=0),
         "coarse_accuracy": accuracy_score(all_coarse_true, all_coarse_preds),
-        "coarse_f1_macro": f1_score(all_coarse_true, all_coarse_preds, average="macro", zero_division=0),
+        "coarse_f1_macro": f1_score(all_coarse_true, all_coarse_preds, average="macro", zero_division=0,
+                                     labels=list(range(len(cfg.COARSE_CLASSES)))),
     }
     return metrics, (all_fine_true, all_fine_preds, all_coarse_true, all_coarse_preds)
