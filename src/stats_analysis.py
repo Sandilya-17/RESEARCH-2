@@ -1,12 +1,15 @@
 """
 stats_analysis.py
 
-Upgrades on aggregate_results.py:
+This is the ONLY statistics script. It replaces the older aggregate_results.py
+(removed). Summary tables come from run_all_experiments.py.
+
+Features:
   - Cohen's d_z (paired effect size) alongside every t-test
   - Holm-Bonferroni corrected p-values (family-wise, across ALL tests run)
   - Per-class recall (not just macro F1) for imbalanced clients
 
-Run from project root:
+Run from anywhere:
     python3 src/stats_analysis.py
 
 Output:
@@ -14,11 +17,15 @@ Output:
 """
 import os
 import glob
+import sys
 import pandas as pd
 import numpy as np
 from scipy import stats
 
-OUTPUT_DIR = "outputs"
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config as cfg
+
+OUTPUT_DIR = cfg.OUTPUT_DIR
 MAIN = "main_hierarchical"
 
 

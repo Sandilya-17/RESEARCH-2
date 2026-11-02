@@ -27,6 +27,7 @@ SRC = os.path.dirname(os.path.abspath(__file__))
 TRAIN_SCRIPTS = {
     "main_hierarchical": os.path.join(SRC, "train.py"),
     "baseline_fedavg_plain": os.path.join(SRC, "train_baseline_fedavg.py"),
+    "baseline_fedprox": os.path.join(SRC, "train_baseline_fedprox.py"),
     "baseline_local_only": os.path.join(SRC, "train_baseline_local.py"),
 }
 

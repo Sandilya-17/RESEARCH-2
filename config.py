@@ -1,15 +1,21 @@
 """
 Central config for FedMedFusion.
-EDIT THE PATHS BELOW to match your Mac before running anything.
+
+Dataset locations come from environment variables so no machine-specific
+paths live in the repo. Set them once before running data_prep.py:
+
+    export COVID_DIR=/path/to/COVID-19_Radiography_Dataset
+    export PNEUMONIA_DIR=/path/to/chest_xray
+
+Download instructions are in README.md.
 """
 import os
 
 # ---------------------------------------------------------------------------
-# DATASET PATHS -- edit these two lines
+# DATASET PATHS (set via environment variables; see README.md)
 # ---------------------------------------------------------------------------
-COVID_DIR = "/Users/sandilya179/.cache/kagglehub/datasets/tawsifurrahman/covid19-radiography-database/versions/5/COVID-19_Radiography_Dataset"
-PNEUMONIA_DIR = "/Users/sandilya179/.cache/kagglehub/datasets/paultimothymooney/chest-xray-pneumonia/versions/2/chest_xray"
-
+COVID_DIR = os.environ.get("COVID_DIR", "")
+PNEUMONIA_DIR = os.environ.get("PNEUMONIA_DIR", "")
 # ---------------------------------------------------------------------------
 # Project paths (relative to this file, shouldn't need to change)
 # ---------------------------------------------------------------------------
@@ -68,7 +74,9 @@ FINE_TO_COARSE = {
     "A1": DATASET_A_FINE_TO_COARSE, "A2": DATASET_A_FINE_TO_COARSE,
     "B1": DATASET_B_FINE_TO_COARSE, "B2": DATASET_B_FINE_TO_COARSE,
 }
-DIRICHLET_ALPHA = 0.5  # non-IID skew across the 2 sub-clients per dataset
+DIRICHLET_ALPHA = 0.5
+# non-IID skew across the 2 sub-clients per dataset
+USE_CLASS_WEIGHTS = True  # balanced CE weights from each client's train split
 
 # ---------------------------------------------------------------------------
 # Image / training hyperparameters

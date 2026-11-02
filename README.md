@@ -1,134 +1,105 @@
 # FedMedFusion
 
 Federated hierarchical multi-task learning for label-heterogeneous chest
-X-ray diagnosis, with full experimental comparison against baselines —
-ready for a JHIR-style results section.
+X-ray diagnosis. Clients do not share a label set: one source dataset
+diagnoses COVID-19, Normal, Lung Opacity, and Viral Pneumonia; the other
+diagnoses Normal and Pneumonia. The method shares a backbone and a coarse
+{Normal, Pneumonia, COVID} head through FedAvg, and keeps a fine-grained head
+local to each client.
 
-## What this now includes (v2)
+## Experiments
 
-- **4 non-IID clients**: COVID-19 Radiography Database split into 2
-  non-IID sub-clients (A1, A2), Mooney Pneumonia split into 2 non-IID
-  sub-clients (B1, B2), using a Dirichlet(alpha=0.5) partition per class —
-  a realistic simulation of multiple hospitals per disease type.
-- **Your method** (`main_hierarchical`): shared backbone + shared coarse
-  head aggregated via FedAvg, personalized fine heads kept local per client.
-- **Baseline 1** (`baseline_fedavg_plain`): standard textbook FedAvg, one
-  global model, no personalization — the "naive FL" comparison point.
-- **Baseline 2** (`baseline_local_only`): each client trains fully
-  independently, no federation at all — the lower bound.
-- **3 seeds** (42, 123, 2024) for every experiment, aggregated into
-  mean ± std — no more single-run numbers.
-- `RELATED_WORK.md` — draft related-work section positioning against
-  DMFL_Net and federated-transfer-learning CXR papers.
+Four clients (A1, A2 from COVID-19 Radiography; B1, B2 from Mooney Pneumonia),
+created by a Dirichlet(alpha=0.5) split of each source dataset.
 
-## Folder structure
+| Experiment | Description |
+|---|---|
+| `main_hierarchical` | Proposed method: shared backbone + coarse head (FedAvg), local fine heads |
+| `baseline_fedavg_plain` | Standard FedAvg, one global backbone + coarse head, coarse task only |
+| `baseline_fedprox` | FedProx (mu=0.01) on the same single-head model, coarse task only |
+| `baseline_local_only` | Each client trains alone, no federation (lower bound) |
 
-```
-FedMedFusion/
-  config.py                      # paths, hyperparams, client/label setup — EDIT PATHS HERE
-  RELATED_WORK.md                # draft related-work section for the paper
-  src/
-    data_prep.py                  # scans data, splits into 4 non-IID clients
-    datasets.py                    # generic PyTorch Dataset for any client
-    model.py                        # FedMedModel (yours) + PlainFedAvgModel (baseline 1)
-    federated.py                     # FedAvg aggregation + train/eval for both model types
-    train.py                          # MAIN METHOD training (--seed N)
-    train_baseline_fedavg.py           # BASELINE 1 training (--seed N)
-    train_baseline_local.py             # BASELINE 2 training (--seed N)
-    evaluate.py                          # test-set eval for any experiment (--experiment --seed)
-    run_all_experiments.py                # runs everything + builds final comparison table
-  data/                                    # per-client manifests (written by data_prep.py)
-  outputs/
-    <experiment_name>/
-      seed_<N>/
-        checkpoints/, logs/, figures/
-    all_runs_raw.csv                        # every individual run's test metrics
-    final_comparison_table.csv               # mean +/- std per method per client — USE THIS TABLE
-    data_audit.csv, class_balance_4clients.png
-```
+Every experiment is run with five seeds (42, 123, 2024, 7, 99). Mean and
+standard deviation are reported across seeds; paired tests are run across seeds.
 
 ## Setup
 
 ```bash
-cd FedMedFusion
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Before running: edit `config.py`
+Download the datasets with kagglehub or from the sources below, then set
+their locations:
 
-Set `COVID_DIR` and `PNEUMONIA_DIR` to your actual dataset paths (already
-pre-filled with what you had working before).
+- COVID-19 Radiography Database: `tawsifurrahman/covid19-radiography-database`
+- Chest X-Ray Pneumonia (Mooney): `paultimothymooney/chest-xray-pneumonia`
+
+```bash
+export COVID_DIR=/path/to/COVID-19_Radiography_Dataset
+export PNEUMONIA_DIR=/path/to/chest_xray
+```
 
 ## Run order
 
 ```bash
-# 1. Build the 4 non-IID client manifests (run once)
+# 1. Build the four non-IID client manifests (fixed partition seed, run once)
 python3 src/data_prep.py
 
-# 2. Run EVERYTHING: 3 experiments x 3 seeds = 9 full training runs,
-#    each followed by evaluation, finishing with one aggregated table.
-#    This is the "one more evening of runtime" step -- it's genuinely long
-#    (9x the training you did before). Let it run overnight if needed.
+# 2. Train and evaluate every experiment and seed, then build the summary table.
+#    Resumable: any experiment/seed with an existing test_metrics.csv is skipped.
 python3 src/run_all_experiments.py
+
+# 3. Statistics: paired tests across seeds with Holm-Bonferroni correction
+python3 src/stats_analysis.py
 ```
 
-If it gets interrupted, just re-run `run_all_experiments.py` — it skips any
-experiment/seed combo that already has a `test_metrics.csv`, so it resumes
-where it left off.
-
-### Running pieces individually (optional)
+To re-score existing checkpoints after a metric change without retraining:
 
 ```bash
-# just your method, one seed
-python3 src/train.py --seed 42
-python3 src/evaluate.py --experiment main_hierarchical --seed 42
-
-# just the plain FedAvg baseline, one seed
-python3 src/train_baseline_fedavg.py --seed 42
-python3 src/evaluate.py --experiment baseline_fedavg_plain --seed 42
-
-# just the local-only baseline, one seed
-python3 src/train_baseline_local.py --seed 42
-python3 src/evaluate.py --experiment baseline_local_only --seed 42
+python3 src/reevaluate_all.py
+python3 src/run_all_experiments.py   # rebuilds tables; skips training
+python3 src/stats_analysis.py
 ```
 
-## What you get for the paper
+## Outputs
 
-- **`outputs/final_comparison_table.csv`** — the core results table:
-  mean ± std coarse/fine accuracy and F1 for your method vs. both
-  baselines, per client, across 3 seeds. This is your Table 1/2.
-- **`outputs/all_runs_raw.csv`** — every individual seed's numbers, in case
-  a reviewer asks for per-seed transparency or you want to compute
-  significance tests (e.g., paired t-test between your method and each
-  baseline).
-- **`outputs/<experiment>/seed_<N>/figures/`** — confusion matrices per
-  client per seed.
-- **`outputs/class_balance_4clients.png`** — shows the non-IID Dirichlet
-  split, good for a "data heterogeneity" figure in your methodology
-  section.
-- **`RELATED_WORK.md`** — drop straight into your paper draft, verify
-  citations before submitting.
+- `outputs/final_comparison_table.csv`: mean and std per experiment and client
+- `outputs/all_runs_raw.csv`: every per-seed result
+- `outputs/significance_tests_corrected.csv`: paired tests with Cohen's d_z and Holm-corrected p-values
+- `outputs/data_audit.csv`, `outputs/class_balance_4clients.png`: client class balance
+- `outputs/<experiment>/seed_<N>/figures/`: confusion matrices and training curves
 
-## When you're ready to push to git
+## Notes on the metrics
 
-```bash
-cd FedMedFusion
-git init
-cat > .gitignore << 'EOF'
-venv/
-data/*.csv
-outputs/*/*/checkpoints/*.pt
-__pycache__/
-.DS_Store
-EOF
-git add .
-git commit -m "Full experiment suite: main method + 2 baselines, 3 seeds, 4 non-IID clients"
-git remote add origin <your-repo-url>
-git push -u origin main
+- Classes are weighted in the cross-entropy loss using balanced weights computed
+  from each client's own training split (`cfg.USE_CLASS_WEIGHTS`). The same weighting
+  is used for every method.
+- Macro-F1 is computed over the labels that appear in a client's ground truth or
+  predictions. Clients B1 and B2 have no COVID images, so the coarse macro-F1 on
+  those clients is not comparable to A1 and A2.
+- Balanced accuracy is reported alongside accuracy because class sizes are uneven.
+- Test sets are small (about 298 images for B1 and 580 for B2 at a 15% split), so
+  one image changes B1 accuracy by about 0.3 points.
+
+## Project layout
+
 ```
-
-Come back once `final_comparison_table.csv` looks good and I'll help you
-draft the full paper (abstract, methodology, results section using this
-exact table, discussion) around it.
+config.py                       # paths (env vars), hyperparameters, client and label setup
+RELATED_WORK.md                 # draft related-work section (citations to be verified)
+requirements.txt
+src/
+  data_prep.py                  # builds the four client manifests and the class-balance audit
+  datasets.py                   # PyTorch dataset for any client
+  model.py                      # FedMedModel (method) and PlainFedAvgModel (single-head baselines)
+  federated.py                  # FedAvg, class weights, training and evaluation loops
+  train.py                      # main method (--seed)
+  train_baseline_fedavg.py      # plain FedAvg (--seed)
+  train_baseline_fedprox.py     # FedProx (--seed)
+  train_baseline_local.py       # local-only (--seed)
+  evaluate.py                   # test-set evaluation (--experiment --seed)
+  run_all_experiments.py        # trains, evaluates, builds the summary table
+  reevaluate_all.py             # re-scores checkpoints without retraining
+  stats_analysis.py             # paired tests, Holm correction, effect sizes
+```

@@ -1,6 +1,6 @@
 # Related Work (draft section for the paper)
 
-Use this as a starting draft. Verify each citation's exact venue/year via
+Use this as a starting draft. Only DMFL_Net has been checked against its paper (see the note below). Verify each citation's exact venue/year via
 Google Scholar before submitting -- these summaries are based on paper
 titles/abstracts and should be checked against the actual PDFs.
 
@@ -10,13 +10,17 @@ Several recent works apply federated learning to chest X-ray classification,
 but nearly all assume every client shares the same label space (i.e., every
 hospital diagnoses the same set of conditions).
 
-**DMFL_Net** proposes a federated learning framework for chest X-ray
-diagnosis across COVID-19 and other thoracic conditions, using a shared
-global model aggregated via FedAvg-style updates across simulated clients.
-Like most FL-for-CXR work, it assumes a common label taxonomy across all
-participating clients.
+**DMFL_Net** (Malik, Naeem, Naqvi & Loh, *Sensors* 2023, 23(2):743, doi:10.3390/s23020743)
+is a federated framework for classifying COVID-19 and other chest diseases from X-rays.
+Verified from the paper: three clients and one server; six classes (COVID-19, lung cancer,
+tuberculosis, pneumothorax, pneumonia, normal); about 17,017 public X-rays oversampled with
+SMOTE to 42,000. Its aggregation uses client selection and time-based updates, and it is
+compared against a "default FL" setting. **[VERIFY before citing]** The paper does not
+explicitly say whether clients share one label set, and it does not describe its method as
+FedAvg. Do not write that it "assumes a common label taxonomy" unless you confirm it in the
+full text. Note also that the paper is internally inconsistent about its class count.
 
-**Federated Transfer Learning (FTL) for CXR classification** approaches
+**[UNVERIFIED -- no specific paper identified yet] Federated Transfer Learning (FTL) for CXR classification** approaches
 (e.g., work using MobileNet/ResNet backbones fine-tuned per client) apply
 transfer learning locally before federated aggregation, improving
 convergence speed and per-client accuracy. These works typically use
@@ -24,7 +28,7 @@ COVID-19 Radiography Database and pneumonia datasets similar to the ones
 used here, but again assume shared labels across clients -- the aggregation
 step operates over a single output head.
 
-**Where this paper differs:** we do not assume clients share a label space.
+**Where this paper differs** **[VERIFY: this claim about prior work is not yet checked against each paper]**: we do not assume clients share a label space.
 Client A (COVID-focused, 4-class) and Client B (general pneumonia triage,
 2-class) reflect a realistic scenario where different healthcare sites
 screen for different things. Our shared coarse head + personalized fine

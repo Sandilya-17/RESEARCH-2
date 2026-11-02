@@ -106,7 +106,7 @@ def main():
     print(f"  found {len(df_b)} images")
 
     if len(df_a) == 0 or len(df_b) == 0:
-        print("[ERROR] One of the datasets returned 0 images. Check paths in config.py")
+        print("[ERROR] One of the datasets returned 0 images. Set COVID_DIR and PNEUMONIA_DIR (see README.md).")
         sys.exit(1)
 
     print("Spot-checking a sample of images for corruption...")
